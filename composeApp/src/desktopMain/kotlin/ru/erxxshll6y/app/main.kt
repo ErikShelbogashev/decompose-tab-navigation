@@ -22,9 +22,10 @@ import ru.erxxshll6y.app.component.tab.SlotContent
 import ru.erxxshll6y.app.component.tab.TabContent
 import ru.erxxshll6y.app.utils.readSerializableContainer
 import ru.erxxshll6y.app.utils.runOnUiThread
-import ru.erxxshll6y.lib.component.DefaultSlotComponent
-import ru.erxxshll6y.lib.component.DefaultTabNavigationComponent
-import ru.erxxshll6y.lib.tab.TabNavigationContent
+import ru.erxxshll6y.app.utils.writeToFile
+import ru.erxxshll6y.app.component.slot.DefaultSlotComponent
+import ru.erxxshll6y.lib.component.DefaultContainerComponent
+import ru.erxxshll6y.lib.tab.ContainerContent
 import java.io.File
 
 /**
@@ -46,36 +47,41 @@ fun main() {
         savedState = File(SAVED_STATE_FILE_NAME).readSerializableContainer()
     )
 
-    val tabNavigationComponent = runOnUiThread {
-        DefaultTabNavigationComponent(
+    val containerComponent = runOnUiThread {
+        DefaultContainerComponent(
             componentContext = DefaultComponentContext(
                 lifecycle = lifecycle,
                 stateKeeper = stateKeeper
             ),
             configurations = listOf(Config("readme.txt"), Config("build.gradle.kts")),
-            serializer = Config.serializer()
-        ) { componentContext, config ->
-            DefaultSlotComponent(componentContext, config.filename)
-        }
+            serializer = Config.serializer(),
+            slotFactory = { componentContext, config ->
+                DefaultSlotComponent(componentContext, config.filename)
+            }
+        )
     }
 
     application {
         val windowState = rememberWindowState()
 
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                // Сохраняем состояние (порядок вкладок, выбранную, счётчики), чтобы восстановить его при следующем запуске.
+                stateKeeper.save().writeToFile(File(SAVED_STATE_FILE_NAME))
+                exitApplication()
+            },
             state = windowState,
             title = "app",
         ) {
-            // FIXME: важная деталь, без нее ничего не работает (состояния)
+            // Без контроллера жизненный цикл не дойдёт до RESUMED, и слоты не запустятся.
             LifecycleController(
                 lifecycleRegistry = lifecycle,
                 windowState = windowState,
                 windowInfo = LocalWindowInfo.current,
             )
 
-            TabNavigationContent(
-                navigationComponent = tabNavigationComponent,
+            ContainerContent(
+                navigationComponent = containerComponent,
                 tabContent = { index, slotComponent, modifier, isSelected, isDragging, onClose ->
                     TabContent(
                         slotComponent = slotComponent,
@@ -83,7 +89,7 @@ fun main() {
                         isSelected = isSelected,
                         isDragging = isDragging,
                         onClose = onClose,
-                        onSelect = { tabNavigationComponent.onSelect(index) }
+                        onSelect = { containerComponent.onSelect(index) }
                     )
                 },
                 containerContent = { innerTabs, slotComponent ->

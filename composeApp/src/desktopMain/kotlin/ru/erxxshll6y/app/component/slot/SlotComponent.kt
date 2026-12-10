@@ -1,4 +1,4 @@
-package ru.erxxshll6y.lib.component
+package ru.erxxshll6y.app.component.slot
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
@@ -11,11 +11,13 @@ import com.arkivanov.essenty.lifecycle.subscribe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import ru.erxxshll6y.lib.component.SlotComponent.Model
+import ru.erxxshll6y.app.component.slot.SlotComponent.Model
 
 interface SlotComponent {
     val model: Value<Model>
@@ -33,6 +35,7 @@ class DefaultSlotComponent(
 ) : ComponentContext by componentContext, SlotComponent {
     private companion object {
         private const val KEY_STATE = "STATE"
+        private const val MAX_BODY_REPEATS = 200
     }
 
     private val handler = retainedInstance {
@@ -70,13 +73,15 @@ class DefaultSlotComponent(
 
     private class Handler(initialState: State, private val tabTitle: String) : InstanceKeeper.Instance {
         val state: MutableValue<State> = MutableValue(initialState)
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         private var job: Job? = null
 
         fun resume() {
             state.update { it.copy(title = "(active) $tabTitle") }
             job?.cancel()
 
-            job = CoroutineScope(Dispatchers.Default).launch {
+            // MutableValue обновляем на главном (UI) потоке, как того ожидает decompose.
+            job = scope.launch {
                 flow {
                     while (true) {
                         emit(Unit)
@@ -84,7 +89,10 @@ class DefaultSlotComponent(
                     }
                 }
                     .collect {
-                        state.update { it.copy(count = it.count + 1, body = it.title.repeat(it.count)) }
+                        state.update {
+                            // Ограничиваем рост строки, чтобы демка не тормозила через час работы.
+                            it.copy(count = it.count + 1, body = it.title.repeat(it.count.coerceAtMost(MAX_BODY_REPEATS)))
+                        }
                     }
             }
         }
@@ -97,6 +105,7 @@ class DefaultSlotComponent(
 
         override fun onDestroy() {
             pause()
+            scope.cancel()
         }
     }
 }

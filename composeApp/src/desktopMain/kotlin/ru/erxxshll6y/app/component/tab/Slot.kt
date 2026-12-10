@@ -1,4 +1,4 @@
-package ru.erxxshll6y.app.component.tab;
+package ru.erxxshll6y.app.component.tab
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import ru.erxxshll6y.lib.component.SlotComponent
+import ru.erxxshll6y.app.component.slot.SlotComponent
 
 /**
  * Properties

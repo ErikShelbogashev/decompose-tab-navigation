@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -71,13 +72,13 @@ fun <T : Any> TabDraggableRow(
         contentPadding = tabRowPadding,
         horizontalArrangement = tabHorizontalSpacing
     ) {
-        itemsIndexed(items, dragDropState) { index, item, holding, modifier ->
+        draggableItemsIndexed(items, dragDropState) { index, item, holding, modifier ->
             itemContent(index, item, holding == item, modifier)
         }
     }
 }
 
-inline fun <T : Any> LazyListScope.itemsIndexed(
+inline fun <T : Any> LazyListScope.draggableItemsIndexed(
     items: List<T>,
     controller: DragController,
     crossinline itemContent: @Composable (index: Int, item: T, draggedItem: T?, modifier: Modifier) -> Unit,
@@ -101,11 +102,15 @@ fun rememberDragController(
     totalDraggableItems: Int,
     onItemReordered: (oldIndex: Int, newIndex: Int) -> Unit
 ): DragController {
+    // Количество вкладок и колбэк меняются (вкладки закрывают), а контроллер создаётся один раз,
+    // поэтому отдаём ему не значения, а ссылки на актуальное состояние.
+    val currentTotalItems = rememberUpdatedState(totalDraggableItems)
+    val currentOnReorder = rememberUpdatedState(onItemReordered)
     val controller = remember(lazyListState) {
         DragController(
-            totalItems = totalDraggableItems,
+            totalItems = { currentTotalItems.value },
             listState = lazyListState,
-            onReorder = onItemReordered
+            onReorder = { from, to -> currentOnReorder.value(from, to) }
         )
     }
     LaunchedEffect(controller) {
@@ -117,7 +122,7 @@ fun rememberDragController(
 }
 
 class DragController(
-    private val totalItems: Int,
+    private val totalItems: () -> Int,
     private val listState: LazyListState,
     private val onReorder: (Int, Int) -> Unit
 ) {
@@ -180,7 +185,7 @@ class DragController(
             else -> 0f
         }
 
-        if (scrollDelta != 0f && currentIndex !in listOf(0, totalItems - 1)) {
+        if (scrollDelta != 0f && currentIndex !in listOf(0, totalItems() - 1)) {
             scrollChannel.trySend(scrollDelta)
         }
     }

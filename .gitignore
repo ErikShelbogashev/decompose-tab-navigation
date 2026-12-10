@@ -1,5 +1,6 @@
 *.iml
-../../decay/.kotlin
+.kotlin
+saved_state.dat
 .gradle
 **/build/
 xcuserdata

@@ -6,11 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import ru.erxxshll6y.lib.component.TabNavigationComponent
+import ru.erxxshll6y.lib.component.ContainerComponent
 
 @Composable
-internal fun <SlotComponent : Any> TabNavigationContent(
-    navigationComponent: TabNavigationComponent<SlotComponent>,
+fun <SlotComponent : Any> ContainerContent(
+    navigationComponent: ContainerComponent<SlotComponent>,
     tabContent: @Composable (index: Int, slotComponent: SlotComponent, modifier: Modifier, isSelected: Boolean, isDragging: Boolean, onClose: () -> Unit) -> Unit,
     tabsArrangement: Arrangement.Horizontal = Arrangement.spacedBy(4.dp),
     containerContent: @Composable (innerTabs: @Composable (modifier: Modifier) -> Unit, slotComponent: SlotComponent?) -> Unit

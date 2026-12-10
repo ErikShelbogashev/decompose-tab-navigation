@@ -26,7 +26,7 @@ import app.composeapp.generated.resources.Res
 import app.composeapp.generated.resources.xmark
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import org.jetbrains.compose.resources.painterResource
-import ru.erxxshll6y.lib.component.SlotComponent
+import ru.erxxshll6y.app.component.slot.SlotComponent
 
 /**
  * Properties
